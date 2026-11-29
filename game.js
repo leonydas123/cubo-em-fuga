@@ -176,7 +176,7 @@ const sound = new SoundEngine();
 // ==========================================
 const cfg = {
   mapTheme: 'city',
-  weather: 'auto',      // 'auto' (chuva aleatória), 'clear' (limpo), 'storm' (tempestade)
+  weather: 'auto',
   bikeModel: 'naked',
   bikeColor: '#1c1f26',
   decalColor: '#ffb703',
@@ -326,8 +326,8 @@ function createMotoAndRider(options, isPlayer = false) {
   bike.position.set(0, -0.42, -0.72);
   pivot.add(bike);
 
-  const rider = new THREE.Group();
-  bike.add(rider);
+  const riderGroup = new THREE.Group();
+  bike.add(riderGroup);
 
   const matFrame = new THREE.MeshStandardMaterial({ color: 0x1e242b, metalness: 0.7, roughness: 0.35 });
   const matPaint = new THREE.MeshStandardMaterial({ color: options.bikeColor, metalness: 0.55, roughness: 0.25 });
@@ -473,9 +473,6 @@ function createMotoAndRider(options, isPlayer = false) {
     bike.add(headCone);
   }
 
-  const rider = new THREE.Group();
-  bike.add(rider);
-
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.65 });
   const shirtMat = new THREE.MeshStandardMaterial({ color: options.shirtColor, roughness: 0.75 });
   const pantsColor = options.outfit === 'racer' ? 0x1e293b : (options.outfit === 'hoodie' ? 0x334155 : options.pantsColor);
@@ -486,7 +483,7 @@ function createMotoAndRider(options, isPlayer = false) {
   torso.position.set(0, torsoY, 0.14);
   torso.rotation.x = isSport ? 0.65 : 0.48;
   torso.castShadow = true;
-  rider.add(torso);
+  riderGroup.add(torso);
 
   [-0.21, 0.21].forEach(ax => {
     const sleeveMat = options.outfit === 'street' ? skinMat : shirtMat;
@@ -494,24 +491,24 @@ function createMotoAndRider(options, isPlayer = false) {
     arm.position.set(ax * 1.15, torsoY + 0.06, -0.14);
     arm.rotation.x = isSport ? 1.35 : 1.18;
     arm.rotation.z = ax > 0 ? 0.22 : -0.22;
-    rider.add(arm);
+    riderGroup.add(arm);
 
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), skinMat);
     hand.position.set(ax * 1.35, handlebarY + 0.01, -0.44);
-    rider.add(hand);
+    riderGroup.add(hand);
   });
 
   [-0.17, 0.17].forEach(lx => {
     const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.40, 10), pantsMat);
     thigh.position.set(lx, torsoY - 0.28, 0.10);
     thigh.rotation.x = -1.05;
-    rider.add(thigh);
+    riderGroup.add(thigh);
 
     const shinMat = options.outfit === 'street' ? skinMat : pantsMat;
     const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.40, 10), shinMat);
     shin.position.set(lx * 1.1, torsoY - 0.50, 0.02);
     shin.rotation.x = 0.35;
-    rider.add(shin);
+    riderGroup.add(shin);
 
     if (options.shoes === 'flipflop') {
       const sole = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.22), new THREE.MeshStandardMaterial({ color: 0x111111 }));
@@ -520,21 +517,21 @@ function createMotoAndRider(options, isPlayer = false) {
       foot.position.set(lx * 1.1, torsoY - 0.65, 0.06);
       const strap = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.03, 0.04), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
       strap.position.set(lx * 1.1, torsoY - 0.64, 0.02);
-      rider.add(sole, foot, strap);
+      riderGroup.add(sole, foot, strap);
     } else if (options.shoes === 'boot') {
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.24), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
       boot.position.set(lx * 1.1, torsoY - 0.62, 0.05);
-      rider.add(boot);
+      riderGroup.add(boot);
     } else {
       const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.23), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
       sneaker.position.set(lx * 1.1, torsoY - 0.66, 0.05);
-      rider.add(sneaker);
+      riderGroup.add(sneaker);
     }
   });
 
   const headGroup = new THREE.Group();
   headGroup.position.set(0, torsoY + 0.30, -0.02);
-  rider.add(headGroup);
+  riderGroup.add(headGroup);
 
   const helmMat = new THREE.MeshStandardMaterial({ color: options.helmetColor, metalness: 0.4, roughness: 0.25 });
   const helmetShell = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 18), helmMat);
@@ -550,7 +547,7 @@ function createMotoAndRider(options, isPlayer = false) {
   visor.position.set(0, 0.01, -0.11);
   headGroup.add(visor);
 
-  return { root, pivot, bike, rider, rearWheel, frontWheel, spotLight, headCone, bikeGroup: bike };
+  return { root, pivot, bike, rider: riderGroup, rearWheel, frontWheel, spotLight, headCone, bikeGroup: bike };
 }
 
 // ==========================================
@@ -982,7 +979,7 @@ function updateEnvironment(progress, dt) {
   let targetRain = 0;
   if (cfg.weather === 'storm') targetRain = 1;
   else if (cfg.weather === 'clear') targetRain = 0;
-  else targetRain = progress > 0.35 ? 1 : 0; // Dinâmico na segunda metade
+  else targetRain = progress > 0.35 ? 1 : 0;
 
   state.rainFactor = THREE.MathUtils.lerp(state.rainFactor, targetRain, 0.05);
 
@@ -1002,7 +999,6 @@ function updateEnvironment(progress, dt) {
     player.headCone.material.opacity = (nf > 0.4 || rf > 0.5 ? 0.28 : 0);
   }
 
-  // Anima gotas de chuva e relâmpagos eventuais
   rainDrops.forEach(drop => {
     drop.position.y -= (65 + state.speed * 0.4) * dt;
     drop.position.z += state.speed * dt * 0.2;
@@ -1149,14 +1145,12 @@ function animate() {
         spawnExhaustFlame(exhaustPos, usingTurbo);
       }
 
-      // Inteligência dos Rivais na Competição (desviam e tentam te ultrapassar)
       rivals.forEach(r => {
         const rTrackCenter = getTrackX(r.z);
         const targetRSpd = r.baseSpeed + Math.sin(clock.elapsedTime + r.x) * 4;
         r.speed = THREE.MathUtils.lerp(r.speed, targetRSpd, dt * 2);
         r.z -= r.speed * dt;
         
-        // Se o jogador bater, rivais ganham vantagem e passam
         const targetRx = rTrackCenter + r.x;
         r.x = THREE.MathUtils.lerp(r.x, targetRx, dt * 4);
         r.moto.root.position.set(r.x, 0, r.z);
@@ -1169,7 +1163,6 @@ function animate() {
         r.moto.pivot.rotation.x = THREE.MathUtils.lerp(r.moto.pivot.rotation.x, rWheelie, dt * 4);
       });
 
-      // Tráfego e colisão rigorosa (moto para e cai)
       traffic.forEach(veh => {
         veh.position.z -= veh.userData.speed * dt;
         const dz = Math.abs(veh.position.z - state.z);
