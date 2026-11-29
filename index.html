@@ -24,8 +24,11 @@
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 96px; font-weight: 900; pointer-events: none; text-shadow: 0 4px 14px rgba(0,0,0,.6); }
   #end { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(10,14,24,.78); text-align: center; padding: 24px; }
   #end h1 { margin: 0 0 8px; font-size: 34px; }
-  #garage { position: fixed; left: 0; right: 0; bottom: 0; max-height: 44vh; overflow: auto; background: rgba(15,18,28,.94); padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; touch-action: pan-y; }
-  #garage h2 { margin: 0 0 8px; font-size: 18px; }
+  #garage { position: fixed; left: 0; right: 0; bottom: 0; max-height: 44vh; max-height: 44dvh; overflow: auto; background: rgba(15,18,28,.94); padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; touch-action: pan-y; }
+  #gh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #garage h2 { margin: 0; font-size: 18px; }
+  #gmin { padding: 6px 12px; font-size: 13px; background: #26304a; color: #fff; }
+  #garage.min #fields { display: none; }
   #fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
   #fields label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
   #fields input, #fields select { height: 34px; width: 100%; box-sizing: border-box; border: 0; border-radius: 8px; background: #26304a; color: #fff; font-size: 14px; }
@@ -53,7 +56,7 @@ addEventListener('unhandledrejection',function(e){showErr('Erro: '+((e.reason&&e
 <button id="snd" class="hide">🔊</button>
 <div id="msg" class="hide"></div>
 <div id="end" class="hide"><h1 id="endT"></h1><button id="again">Correr de novo</button><button id="back">Garagem</button></div>
-<div id="garage"><h2>Garagem</h2><div id="fields"></div><button id="go">Correr!</button></div>
+<div id="garage"><div id="gh"><h2>Garagem</h2><button id="gmin">▾ Recolher</button></div><div id="fields"></div><button id="go">Correr!</button></div>
 <script type="module" src="game.js"></script>
 </body>
 </html>
