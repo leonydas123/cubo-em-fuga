@@ -29,6 +29,8 @@ const CYL = new THREE.CylinderGeometry(1, 1, 1, 18);
 const SPH = new THREE.SphereGeometry(1, 16, 12);
 const CONE = new THREE.ConeGeometry(0.5, 1, 8);
 const TORUS = new THREE.TorusGeometry(0.36, 0.1, 10, 28);
+const CIRC = new THREE.CircleGeometry(1, 20);
+const SHADOW = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
 const mat = c => new THREE.MeshStandardMaterial({ color: c });
 const bx = (w, h, d, m, x, y, z, p) => {
   const o = new THREE.Mesh(BOX, m);
@@ -153,6 +155,9 @@ function buildBike(o) {
     if (o.helmetFig) { const d = decal(o.helmetFig, 0.26); d.position.set(s * 0.275, 2.0, -1.0); d.rotation.y = s * Math.PI / 2; rig.add(d); }
     if (o.bikeFig) { const d = decal(o.bikeFig, 0.4); d.position.set(s * (0.27 * W + 0.01), 1.03, -1.0); d.rotation.y = s * Math.PI / 2; rig.add(d); }
   }
+  const sd = new THREE.Mesh(CIRC, SHADOW);
+  sd.rotation.x = -Math.PI / 2; sd.scale.set(0.6, 1.6, 1); sd.position.set(0, 0.08, -1.05);
+  root.add(sd);
   // farol de verdade (ilumina a pista à noite)
   let spot = null;
   if (!o.noSpot) {
@@ -179,6 +184,7 @@ function roadTexture() {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
   return t;
 }
 function checker() {
@@ -219,15 +225,32 @@ function buildTrack(kind, night) {
   world.add(road);
 
   // prédios, postes e torcida são reaproveitados conforme a moto avança (pista longa sem pesar)
-  const pal = Array.from({ length: 8 }, () => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(Math.random(), 0.3, rnd(0.5, 0.72)), emissive: night ? 0x2a2410 : 0x000000 }));
-  const reshape = g => { const h = beach ? rnd(6, 16) : rnd(10, 42); g.scale.y = h; g.position.y = h / 2; };
+  const winTex = (wall, win) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = wall; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = win; g.fillRect(14, 12, 36, 40);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const wallT = winTex('#ffffff', '#3c5a78'), glowT = winTex('#000000', '#ffd27a');
+  const HS = beach ? [6, 9, 12, 16] : [12, 20, 28, 36, 44];
+  const bmats = HS.map(h => {
+    const m = wallT.clone(), e = glowT.clone();
+    m.repeat.set(3, h / 4); e.repeat.set(3, h / 4);
+    m.needsUpdate = true; e.needsUpdate = true;
+    return Array.from({ length: 4 }, () => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(Math.random(), 0.3, rnd(0.55, 0.75)), map: m, emissive: night ? 0xffffff : 0x000000, emissiveMap: e }));
+  });
+  const reshape = g => { const k = Math.floor(rnd(0, HS.length)); g.scale.y = HS[k]; g.position.y = HS[k] / 2; g.material = pick(bmats[k]); };
   const poleM = mat(0x555a63), lampM = new THREE.MeshBasicMaterial({ color: night ? 0xfff0b0 : 0x999999 });
   const skin = mat(0xf1c27d), legs = mat(0x222831), shirts = [0xe63946, 0x457b9d, 0xffd166, 0x06d6a0, 0xf78c6b, 0x9b5de5].map(mat);
   for (const s of [-1, 1]) {
     if (!(beach && s === 1)) {
       for (let i = 0; i < 16; i++) {
-        const w = rnd(8, 14);
-        const b = bx(w, 10, 12, pick(pal), s * (beach ? 18 : 15) + s * w / 2, 5, 40 - i * 16, world);
+        const b = bx(12, 10, 12, bmats[0][0], s * ((beach ? 18 : 15) + 6), 5, 40 - i * 16, world);
         reshape(b);
         recyc.push({ g: b, span: 256, wrap: reshape });
       }
@@ -277,6 +300,9 @@ function buildTrack(kind, night) {
     bx(1.6, 0.6, 2.1, glass, 0, 1.3, 0.2, g);
     bx(0.35, 0.18, 0.1, tl, -0.65, 0.75, 1.95, g);
     bx(0.35, 0.18, 0.1, tl, 0.65, 0.75, 1.95, g);
+    const sd = new THREE.Mesh(CIRC, SHADOW);
+    sd.rotation.x = -Math.PI / 2; sd.scale.set(1.2, 2.3, 1); sd.position.y = 0.08;
+    g.add(sd);
     g.visible = false;
     world.add(g);
     cars.push({ g, m, x: 0, z: 0, v: 0 });
@@ -348,7 +374,7 @@ const garageGroup = new THREE.Group(), pivot = new THREE.Group();
 const floor = new THREE.Mesh(new THREE.CircleGeometry(4, 40), mat(0x2b3350));
 floor.rotation.x = -Math.PI / 2;
 garageGroup.add(floor, pivot);
-let gBike = null;
+let gBike = null, garageDirty = false;
 function rebuildGarage() {
   if (gBike) pivot.remove(gBike.root);
   gBike = buildBike(opts);
@@ -379,7 +405,7 @@ $('fields').addEventListener('input', e => {
   const k = e.target.dataset.k;
   if (!k) return;
   opts[k] = k === 'width' ? parseFloat(e.target.value) : e.target.value;
-  rebuildGarage();
+  garageDirty = true;
 });
 
 // ---------- Estado ----------
@@ -426,6 +452,12 @@ function startRace() {
   ui(['hud', 'ctl', 'snd'], true);
 }
 $('go').onclick = startRace;
+if ($('gmin')) $('gmin').onclick = () => {
+  const g = $('garage');
+  g.classList.toggle('min');
+  $('gmin').textContent = g.classList.contains('min') ? '▴ Editar' : '▾ Recolher';
+  layoutGarage();
+};
 $('again').onclick = startRace;
 $('back').onclick = goGarage;
 
@@ -516,6 +548,7 @@ function engineSound(speed, turbo, crash, on) {
   eng.pt = turbo;
 }
 ['click', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, () => initAudio()));
+document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend(); else ac.resume(); } });
 if ($('snd')) $('snd').onclick = () => { muted = !muted; $('snd').textContent = muted ? '🔇' : '🔊'; };
 
 // ---------- Garagem dividida: painel de um lado, moto do outro ----------
@@ -544,6 +577,7 @@ function drawMap() {
 // ---------- Loop ----------
 const clock = new THREE.Clock();
 function garageUpdate(dt) {
+  if (garageDirty) { garageDirty = false; rebuildGarage(); }
   pivot.rotation.y += dt * 0.5;
   camera.position.set(2.6, 1.6, 4.4);
   camera.lookAt(0, -0.1, 0);
@@ -646,7 +680,7 @@ function raceUpdate(dt) {
   camera.fov = 60 + (P.speed / 80) * 14;
   camera.updateProjectionMatrix();
 
-  engineSound(P.speed, turbo, P.crashT > 0, true);
+  engineSound(P.speed, turbo, P.crashT > 0, state !== 'finish' || P.speed > 3);
 
   // HUD
   const kmh = Math.round(P.speed * 3);
