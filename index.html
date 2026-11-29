@@ -19,26 +19,24 @@
   #nfill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff7a18, #ffb703); }
   #scoreBox { position: absolute; top: 106px; left: 18px; font-size: 14px; font-weight: 700; color: #ffd166; }
 
-  /* Barra de Progresso Superior */
+  /* Barra de Progresso */
   #progWrap { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 38vw; max-width: 240px; text-align: center; }
   #rank { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
   #pbar { width: 100%; height: 8px; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
   #pfill { height: 100%; width: 0%; background: #06d6a0; }
   #dist { font-size: 12px; margin-top: 3px; opacity: .9; }
 
-  /* Botões Rápidos HUD (Câmera / Som / Buzina) */
   #topBtns { position: absolute; top: 14px; right: 66px; display: flex; gap: 8px; pointer-events: auto; }
   .iconBtn { width: 40px; height: 40px; padding: 0; border-radius: 10px; background: rgba(20,26,40,.75); color: #fff; font-size: 18px; border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
   #map { position: absolute; top: 14px; right: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.45); }
 
-  /* Controles Inferiores */
+  /* Controles de Pilotagem */
   #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; pointer-events: none; justify-content: space-between; align-items: flex-end; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
   #ctl button { pointer-events: auto; height: 78px; font-size: 17px; opacity: .88; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
   #bw { width: 34vw; max-width: 150px; background: #3a86ff; color: #fff; }
   #bhorn { width: 56px; height: 56px !important; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 22px !important; padding: 0; }
   #bt { width: 34vw; max-width: 150px; background: #ff5400; color: #fff; }
 
-  /* Mensagens Flutuantes */
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 900; pointer-events: none; text-shadow: 0 4px 18px rgba(0,0,0,.8); text-align: center; }
   #bonus { position: fixed; top: 26%; left: 0; right: 0; text-align: center; font-size: 24px; font-weight: 900; color: #06d6a0; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,.9); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
 
@@ -47,15 +45,20 @@
   #end h1 { margin: 0; font-size: 34px; color: #ffb703; }
   #endStats { font-size: 16px; line-height: 1.6; opacity: .92; margin-bottom: 8px; }
 
-  /* Garagem */
-  #garage { position: fixed; left: 0; right: 0; bottom: 0; max-height: 54vh; overflow-y: auto; background: linear-gradient(180deg, rgba(16,20,32,.92), rgba(10,13,22,.98)); border-top: 1px solid rgba(255,255,255,.15); border-radius: 20px 20px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; touch-action: pan-y; z-index: 10; }
-  #garage h2 { margin: 0 0 10px; font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
-  #garage h2 span { font-size: 12px; font-weight: 500; opacity: .7; }
-  #fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  /* Garagem Estúdio Profissional (Lateral para ver bem a moto) */
+  #garage { position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 420px; background: linear-gradient(135deg, rgba(16,20,32,0.96), rgba(10,13,22,0.98)); border-left: 1px solid rgba(255,255,255,0.12); padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; }
+  #garage h2 { margin: 0 0 12px; font-size: 20px; color: #ffb703; display: flex; justify-content: space-between; align-items: center; }
+  #garage h2 span { font-size: 11px; font-weight: 400; opacity: .7; color: #fff; }
+  #fields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
   #fields label { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; color: #cbd5e1; gap: 4px; }
-  #fields input, #fields select { height: 36px; width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: #1e263b; color: #fff; font-size: 13px; padding: 0 8px; }
-  #fields input[type=color] { padding: 2px 4px; }
-  #go { width: 100%; margin-top: 14px; font-size: 18px; padding: 14px; background: linear-gradient(90deg, #ffb703, #fb8500); box-shadow: 0 4px 15px rgba(251,133,0,.4); }
+  #fields input, #fields select { height: 38px; width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; background: #1e263b; color: #fff; font-size: 13px; padding: 0 10px; }
+  #fields input[type=color] { padding: 2px 4px; cursor: pointer; }
+  #go { width: 100%; font-size: 18px; padding: 16px; background: linear-gradient(90deg, #ffb703, #fb8500); box-shadow: 0 4px 15px rgba(251,133,0,0.4); font-weight: 900; }
+
+  @media (min-width: 768px) {
+    /* No PC, a garagem fica bonita na lateral esquerda/direita sem cobrir a moto no 3D */
+    #garage { left: 0; right: auto; width: 380px; }
+  }
 </style>
 <script>
 function showErr(t){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;white-space:pre-wrap;word-break:break-all';document.body.appendChild(d);}d.textContent+=t+'\n';}
@@ -73,9 +76,9 @@ addEventListener('unhandledrejection',function(e){showErr('Erro: '+((e.reason&&e
   <div id="scoreBox">PTS: <span id="pts">0</span></div>
 
   <div id="progWrap">
-    <div id="rank">1º / 6</div>
+    <div id="rank">1º / 4</div>
     <div id="pbar"><div id="pfill"></div></div>
-    <div id="dist">2000 m</div>
+    <div id="dist">2200 m</div>
   </div>
 
   <div id="topBtns">
@@ -102,8 +105,10 @@ addEventListener('unhandledrejection',function(e){showErr('Erro: '+((e.reason&&e
 </div>
 
 <div id="garage">
-  <h2>Garagem <span>Arraste acima para girar</span></h2>
-  <div id="fields"></div>
+  <div>
+    <h2>Garagem <span>Arraste no fundo para girar</span></h2>
+    <div id="fields"></div>
+  </div>
   <button id="go">ACELERAR!</button>
 </div>
 
