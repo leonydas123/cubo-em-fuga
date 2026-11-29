@@ -20,6 +20,7 @@
   #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; pointer-events: none; justify-content: space-between; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
   #ctl button { pointer-events: auto; width: 22.5vw; max-width: 120px; height: 72px; font-size: 14px; padding: 0; opacity: .85; }
   #bt { background: #ff6b35; }
+  #snd { position: fixed; top: calc(120px + env(safe-area-inset-top)); left: 14px; width: 44px; height: 44px; padding: 0; font-size: 20px; border-radius: 50%; opacity: .85; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 96px; font-weight: 900; pointer-events: none; text-shadow: 0 4px 14px rgba(0,0,0,.6); }
   #end { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(10,14,24,.78); text-align: center; padding: 24px; }
   #end h1 { margin: 0 0 8px; font-size: 34px; }
@@ -49,6 +50,7 @@ addEventListener('unhandledrejection',function(e){showErr('Erro: '+((e.reason&&e
   <canvas id="map" width="46" height="170"></canvas>
 </div>
 <div id="ctl" class="hide"><button id="bw">Empinar</button><button id="bb">Frear</button><button id="bh">⚠ Pisca</button><button id="bt">Turbo</button></div>
+<button id="snd" class="hide">🔊</button>
 <div id="msg" class="hide"></div>
 <div id="end" class="hide"><h1 id="endT"></h1><button id="again">Correr de novo</button><button id="back">Garagem</button></div>
 <div id="garage"><h2>Garagem</h2><div id="fields"></div><button id="go">Correr!</button></div>
