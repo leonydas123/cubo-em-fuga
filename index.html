@@ -3,61 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Grau & Fuga 3D</title>
+<title>Cubo em Fuga</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1420; font-family: system-ui, -apple-system, sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2233; font-family: system-ui, sans-serif; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { display: block; }
   .hide { display: none !important; }
-  button { font: inherit; border: 0; border-radius: 12px; background: #ffb703; color: #111; font-weight: 800; padding: 10px 16px; cursor: pointer; -webkit-touch-callout: none; transition: transform 0.08s; }
-  button:active { transform: scale(0.95); }
-
-  /* HUD da Corrida */
-  #hud { position: fixed; inset: 0; pointer-events: none; padding-top: env(safe-area-inset-top); text-shadow: 0 2px 6px rgba(0,0,0,.75); }
-  #spd { position: absolute; top: 14px; left: 16px; font-size: 52px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-  #unit { position: absolute; top: 68px; left: 18px; font-size: 13px; font-weight: 700; opacity: .85; text-transform: uppercase; }
-  #nbar { position: absolute; top: 90px; left: 18px; width: 100px; height: 9px; background: rgba(0,0,0,.55); border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,.2); }
-  #nfill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff7a18, #ffb703); }
-  #scoreBox { position: absolute; top: 106px; left: 18px; font-size: 14px; font-weight: 700; color: #ffd166; }
-
-  #progWrap { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 38vw; max-width: 240px; text-align: center; }
-  #rank { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
-  #pbar { width: 100%; height: 8px; background: rgba(0,0,0,.5); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,.25); }
-  #pfill { height: 100%; width: 0%; background: #06d6a0; }
-  #dist { font-size: 12px; margin-top: 3px; opacity: .9; }
-
-  #topBtns { position: absolute; top: 14px; right: 66px; display: flex; gap: 8px; pointer-events: auto; }
-  .iconBtn { width: 40px; height: 40px; padding: 0; border-radius: 10px; background: rgba(20,26,40,.75); color: #fff; font-size: 18px; border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; }
-  #map { position: absolute; top: 14px; right: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.45); }
-
-  /* Controles */
-  #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; pointer-events: none; justify-content: space-between; align-items: flex-end; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
-  #ctl button { pointer-events: auto; height: 78px; font-size: 17px; opacity: .88; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
-  #bw { width: 28vw; max-width: 130px; background: #3a86ff; color: #fff; }
-  .midCtl { display: flex; gap: 8px; pointer-events: auto; }
-  #bhorn, #bhazard { width: 56px; height: 56px !important; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; font-size: 20px !important; padding: 0; display: flex; align-items: center; justify-content: center; }
-  #bhazard { background: #eab308; color: #111; font-weight: 900; }
-  #bt { width: 28vw; max-width: 130px; background: #ff5400; color: #fff; }
-
-  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 900; pointer-events: none; text-shadow: 0 4px 18px rgba(0,0,0,.8); text-align: center; }
-  #bonus { position: fixed; top: 26%; left: 0; right: 0; text-align: center; font-size: 24px; font-weight: 900; color: #06d6a0; pointer-events: none; text-shadow: 0 2px 10px rgba(0,0,0,.9); opacity: 0; transition: opacity 0.25s, transform 0.25s; }
-
-  #end { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(10,14,24,.84); backdrop-filter: blur(6px); text-align: center; padding: 24px; z-index: 20; }
-  #end h1 { margin: 0; font-size: 34px; color: #ffb703; }
-  #endStats { font-size: 16px; line-height: 1.6; opacity: .92; margin-bottom: 8px; }
-
-  /* Garagem Estúdio Lateral */
-  #garage { position: fixed; top: 10px; right: 10px; bottom: 10px; width: 92%; max-width: 380px; background: rgba(15, 20, 32, 0.88); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; padding: 16px; box-sizing: border-box; overflow-y: auto; touch-action: pan-y; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; }
-  #garage h2 { margin: 0 0 10px; font-size: 18px; color: #ffb703; display: flex; justify-content: space-between; align-items: center; }
-  #garage h2 span { font-size: 10px; font-weight: 400; opacity: .7; color: #fff; }
-  #fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-  #fields label { display: flex; flex-direction: column; font-size: 11px; font-weight: 600; color: #cbd5e1; gap: 3px; }
-  #fields input, #fields select { height: 34px; width: 100%; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; background: #1e263b; color: #fff; font-size: 12px; padding: 0 8px; }
-  #fields input[type=color] { padding: 2px 4px; cursor: pointer; }
-  #go { width: 100%; font-size: 16px; padding: 14px; background: linear-gradient(90deg, #ffb703, #fb8500); box-shadow: 0 4px 15px rgba(251,133,0,0.4); font-weight: 900; }
-
-  @media (min-width: 768px) {
-    #garage { left: 16px; right: auto; max-width: 360px; }
-  }
+  button { font: inherit; border: 0; border-radius: 14px; background: #ffb703; color: #111; font-weight: 700; padding: 12px 18px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; padding-top: env(safe-area-inset-top); text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #spd { position: absolute; top: 12px; left: 16px; font-size: 56px; font-weight: 800; line-height: 1; }
+  #unit { position: absolute; top: 72px; left: 18px; font-size: 14px; opacity: .85; }
+  #nbar { position: absolute; top: 96px; left: 18px; width: 90px; height: 8px; background: rgba(0,0,0,.45); border-radius: 4px; overflow: hidden; }
+  #nfill { display: block; height: 100%; width: 100%; background: #ff7a18; }
+  #rank { position: absolute; top: 12px; left: 0; right: 0; text-align: center; font-size: 30px; font-weight: 800; }
+  #dist { position: absolute; top: 50px; left: 0; right: 0; text-align: center; font-size: 15px; }
+  #map { position: absolute; top: 12px; right: 12px; border-radius: 10px; }
+  #ctl { position: fixed; left: 0; right: 0; bottom: 0; display: flex; pointer-events: none; justify-content: space-between; padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
+  #ctl button { pointer-events: auto; width: 22.5vw; max-width: 120px; height: 72px; font-size: 14px; padding: 0; opacity: .85; }
+  #bt { background: #ff6b35; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 96px; font-weight: 900; pointer-events: none; text-shadow: 0 4px 14px rgba(0,0,0,.6); }
+  #end { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(10,14,24,.78); text-align: center; padding: 24px; }
+  #end h1 { margin: 0 0 8px; font-size: 34px; }
+  #garage { position: fixed; left: 0; right: 0; bottom: 0; max-height: 50vh; overflow: auto; background: rgba(15,18,28,.94); padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box; touch-action: pan-y; }
+  #garage h2 { margin: 0 0 8px; font-size: 18px; }
+  #fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  #fields label { display: flex; flex-direction: column; font-size: 12px; gap: 3px; }
+  #fields input, #fields select { height: 34px; width: 100%; box-sizing: border-box; border: 0; border-radius: 8px; background: #26304a; color: #fff; font-size: 14px; }
+  #fields input[type=color] { padding: 2px; }
+  #go { width: 100%; margin-top: 12px; font-size: 17px; }
 </style>
 <script>
 function showErr(t){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;white-space:pre-wrap;word-break:break-all';document.body.appendChild(d);}d.textContent+=t+'\n';}
@@ -72,48 +44,13 @@ addEventListener('unhandledrejection',function(e){showErr('Erro: '+((e.reason&&e
 <div id="hud" class="hide">
   <div id="spd">0</div><div id="unit">km/h</div>
   <div id="nbar"><i id="nfill"></i></div>
-  <div id="scoreBox">PTS: <span id="pts">0</span></div>
-
-  <div id="progWrap">
-    <div id="rank">1º / 4</div>
-    <div id="pbar"><div id="pfill"></div></div>
-    <div id="dist">2200 m</div>
-  </div>
-
-  <div id="topBtns">
-    <button class="iconBtn" id="bcam" title="Trocar Câmera">🎥</button>
-    <button class="iconBtn" id="bmute" title="Som">🔊</button>
-  </div>
+  <div id="rank">1/6</div><div id="dist"></div>
   <canvas id="map" width="46" height="170"></canvas>
 </div>
-
-<div id="ctl" class="hide">
-  <button id="bw">EMPINAR</button>
-  <div class="midCtl">
-    <button id="bhorn" title="Buzina">📢</button>
-    <button id="bhazard" title="Pisca-Alerta">⚠️</button>
-  </div>
-  <button id="bt">TURBO</button>
-</div>
-
+<div id="ctl" class="hide"><button id="bw">Empinar</button><button id="bb">Frear</button><button id="bh">⚠ Pisca</button><button id="bt">Turbo</button></div>
 <div id="msg" class="hide"></div>
-<div id="bonus"></div>
-
-<div id="end" class="hide">
-  <h1 id="endT">1º LUGAR!</h1>
-  <div id="endStats"></div>
-  <button id="again">Correr de novo</button>
-  <button id="back" style="background:#334155;color:#fff">Voltar à Garagem</button>
-</div>
-
-<div id="garage">
-  <div>
-    <h2>Oficina & Garagem <span>Gire a moto ao lado</span></h2>
-    <div id="fields"></div>
-  </div>
-  <button id="go">ACELERAR!</button>
-</div>
-
+<div id="end" class="hide"><h1 id="endT"></h1><button id="again">Correr de novo</button><button id="back">Garagem</button></div>
+<div id="garage"><h2>Garagem</h2><div id="fields"></div><button id="go">Correr!</button></div>
 <script type="module" src="game.js"></script>
 </body>
 </html>
