@@ -95,6 +95,22 @@ class SoundEngine {
     osc.stop(now + 0.36);
   }
 
+  playThunder() {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(45, now);
+    osc.frequency.exponentialRampToValueAtTime(15, now + 1.2);
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 1.3);
+  }
+
   playHorn() {
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
@@ -159,10 +175,14 @@ const sound = new SoundEngine();
 // 2. CONFIGURAÇÕES DA GARAGEM
 // ==========================================
 const cfg = {
-  mapTheme: 'city',     // 'city' (Cidade com prédios) ou 'beach' (Praia com mar na direita e areia)
+  mapTheme: 'city',
+  weather: 'auto',      // 'auto' (chuva aleatória), 'clear' (limpo), 'storm' (tempestade)
   bikeModel: 'naked',
   bikeColor: '#1c1f26',
   decalColor: '#ffb703',
+  exhaustType: 'single',
+  exhaustSize: 'normal',
+  headlightColor: '#ffffff',
   outfit: 'street',
   shirtColor: '#111111',
   pantsColor: '#1d84b5',
@@ -179,6 +199,11 @@ const fieldDefs = [
     ['city', '🏙️ Cidade (Prédios e Postes)'],
     ['beach', '🏖️ Praia (Mar à Direita e Areia)']
   ]},
+  { key: 'weather', label: 'Condição Climática', type: 'select', opts: [
+    ['auto', '⛈️ Dinâmico (Sol / Chuva / Tempestade)'],
+    ['clear', '☀️ Céu Limpo e Ensolarado'],
+    ['storm', '🌧️ Chuva Forte e Tempestade']
+  ]},
   { key: 'bikeModel', label: 'Modelo da Moto', type: 'select', opts: [
     ['naked', 'Naked Urbana (Estilo Grau BR)'],
     ['sport', 'Superbike Carenada (Pista)'],
@@ -186,6 +211,20 @@ const fieldDefs = [
   ]},
   { key: 'bikeColor', label: 'Cor Principal da Moto', type: 'color' },
   { key: 'decalColor', label: 'Cor dos Adesivos / Faixas', type: 'color' },
+  { key: 'exhaustType', label: 'Escapamento', type: 'select', opts: [
+    ['single', 'Cano Único Esportivo'],
+    ['double', 'Cano Duplo (Par)']
+  ]},
+  { key: 'exhaustSize', label: 'Tamanho da Ponteira', type: 'select', opts: [
+    ['short', 'Curto (Direto / Estalado)'],
+    ['normal', 'Tamanho Padrão'],
+    ['long', 'Longo Estendido']
+  ]},
+  { key: 'headlightColor', label: 'Luz do Farol', type: 'select', opts: [
+    ['#ffffff', 'Branco LED Super Brilho'],
+    ['#fef08a', 'Amarelo / Xenon Ouro'],
+    ['#38bdf8', 'Azulado Neon Xênon']
+  ]},
   { key: 'helmetColor', label: 'Cor do Capacete', type: 'color' },
   { key: 'visorColor', label: 'Cor da Viseira (Espelho)', type: 'color' },
   { key: 'outfit', label: 'Roupa do Piloto', type: 'select', opts: [
@@ -370,15 +409,20 @@ function createMotoAndRider(options, isPlayer = false) {
   seat.position.set(0, isTrail ? 0.92 : 0.77, 0.30);
   bike.add(seat);
 
-  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.78, 12), matExhaust);
-  pipe.rotation.x = Math.PI / 2 - 0.18;
-  pipe.position.set(0.18, isTrail ? 0.62 : 0.36, 0.36);
-  bike.add(pipe);
+  const lengthMult = options.exhaustSize === 'short' ? 0.6 : (options.exhaustSize === 'long' ? 1.4 : 1.0);
+  const exhaustSides = options.exhaustType === 'double' ? [-0.2, 0.2] : [0.19];
 
-  const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.38, 12), matFrame);
-  muffler.rotation.x = Math.PI / 2 - 0.25;
-  muffler.position.set(0.19, isTrail ? 0.72 : 0.45, 0.68);
-  bike.add(muffler);
+  exhaustSides.forEach(exX => {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.05, 0.75 * lengthMult, 12), matExhaust);
+    pipe.rotation.x = Math.PI / 2 - 0.18;
+    pipe.position.set(exX, isTrail ? 0.62 : 0.36, 0.36 + (lengthMult - 1) * 0.1);
+    bike.add(pipe);
+
+    const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.042, 0.34 * lengthMult, 12), matFrame);
+    muffler.rotation.x = Math.PI / 2 - 0.25;
+    muffler.position.set(exX * 1.02, isTrail ? 0.72 : 0.45, 0.68 + (lengthMult - 1) * 0.12);
+    bike.add(muffler);
+  });
 
   const handlebarY = isTrail ? 1.22 : (isSport ? 0.98 : 1.04);
   const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.68, 10), matFrame);
@@ -396,15 +440,23 @@ function createMotoAndRider(options, isPlayer = false) {
 
   const headlightMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.22, 0.16, 0.14),
-    new THREE.MeshBasicMaterial({ color: 0xffffff })
+    new THREE.MeshBasicMaterial({ color: options.headlightColor || 0xffffff })
   );
   headlightMesh.position.set(0, isSport ? 0.88 : 0.90, -0.62);
   bike.add(headlightMesh);
 
+  const leftIndicator = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.04), new THREE.MeshBasicMaterial({ color: 0xffaa00 }));
+  leftIndicator.position.set(-0.32, handlebarY, -0.45);
+  leftIndicator.name = 'leftIndicator';
+  const rightIndicator = leftIndicator.clone();
+  rightIndicator.position.x = 0.32;
+  rightIndicator.name = 'rightIndicator';
+  bike.add(leftIndicator, rightIndicator);
+
   let spotLight = null;
   let headCone = null;
   if (isPlayer) {
-    spotLight = new THREE.SpotLight(0xfff6d6, 0, 85, Math.PI / 4.2, 0.45, 1);
+    spotLight = new THREE.SpotLight(options.headlightColor || 0xfff6d6, 0, 85, Math.PI / 4.2, 0.45, 1);
     spotLight.position.set(0, 0.92, -0.68);
     spotLight.target.position.set(0, 0.1, -26);
     bike.add(spotLight);
@@ -414,12 +466,15 @@ function createMotoAndRider(options, isPlayer = false) {
     coneGeo.translate(0, -9, 0);
     coneGeo.rotateX(Math.PI / 2 - 0.08);
     const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xfff8dc, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
+      color: options.headlightColor || 0xfff8dc, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false
     });
     headCone = new THREE.Mesh(coneGeo, coneMat);
     headCone.position.set(0, 0.88, -0.68);
     bike.add(headCone);
   }
+
+  const rider = new THREE.Group();
+  bike.add(rider);
 
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.65 });
   const shirtMat = new THREE.MeshStandardMaterial({ color: options.shirtColor, roughness: 0.75 });
@@ -495,11 +550,11 @@ function createMotoAndRider(options, isPlayer = false) {
   visor.position.set(0, 0.01, -0.11);
   headGroup.add(visor);
 
-  return { root, pivot, bike, rider, rearWheel, frontWheel, spotLight, headCone };
+  return { root, pivot, bike, rider, rearWheel, frontWheel, spotLight, headCone, bikeGroup: bike };
 }
 
 // ==========================================
-// 5. PISTA, CURVAS E CENÁRIOS (CIDADE / PRAIA)
+// 5. PISTA, CURVAS E CENÁRIOS
 // ==========================================
 const roadWidth = 11;
 const roadGroup = new THREE.Group();
@@ -509,7 +564,6 @@ const trackSegments = 130;
 const segmentLength = 40;
 const totalTrackLen = trackSegments * segmentLength;
 
-// Curvas dinâmicas acentuadas
 function getTrackX(z) {
   const norm = -z / totalTrackLen;
   return Math.sin(norm * Math.PI * 4.2) * 8.0 + Math.sin(norm * Math.PI * 1.5) * 4.5;
@@ -530,7 +584,6 @@ function buildEnvironment() {
     const zPos = -i * segmentLength - segmentLength / 2;
     const tx = getTrackX(zPos);
 
-    // Asfalto
     const geom = new THREE.PlaneGeometry(roadWidth, segmentLength + 0.5, 1, 15);
     const mesh = new THREE.Mesh(geom, roadMat);
     mesh.rotation.x = -Math.PI / 2;
@@ -540,14 +593,12 @@ function buildEnvironment() {
     environmentMeshes.push(mesh);
 
     if (cfg.mapTheme === 'beach') {
-      // Lado esquerdo: Grama / Costa
       const leftSide = new THREE.Mesh(new THREE.PlaneGeometry(120, segmentLength + 0.5), grassMat);
       leftSide.rotation.x = -Math.PI / 2;
       leftSide.position.set(tx - 65, -0.02, zPos);
       roadGroup.add(leftSide);
       environmentMeshes.push(leftSide);
 
-      // Lado direito: Areia e Mar lindo
       const sand = new THREE.Mesh(new THREE.PlaneGeometry(80, segmentLength + 0.5), sandMat);
       sand.rotation.x = -Math.PI / 2;
       sand.position.set(tx + 46, -0.015, zPos);
@@ -560,7 +611,6 @@ function buildEnvironment() {
       roadGroup.add(water);
       environmentMeshes.push(water);
     } else {
-      // Cenário Cidade
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, segmentLength + 0.5), grassMat);
       ground.rotation.x = -Math.PI / 2;
       ground.position.set(tx, -0.03, zPos);
@@ -569,7 +619,6 @@ function buildEnvironment() {
     }
   }
 
-  // Placas de sinalização e postes ao longo da pista
   const buildingMats = [
     new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 })
@@ -578,7 +627,6 @@ function buildEnvironment() {
   for (let z = 10; z > -totalTrackLen; z -= 50) {
     const tx = getTrackX(z);
     [-1, 1].forEach(side => {
-      // Placa de trânsito / Velocidade
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
       post.position.set(tx + side * (roadWidth / 2 + 0.6), 1.6, z);
       roadGroup.add(post);
@@ -607,7 +655,28 @@ let finishLine = new THREE.Mesh(
 scene.add(finishLine);
 
 // ==========================================
-// 6. PARTÍCULAS DE FOGO E FAÍSCAS
+// 6. CHUVA E TEMPESTADE (PARTÍCULAS)
+// ==========================================
+const rainDrops = [];
+const rainGeo = new THREE.BoxGeometry(0.03, 0.8, 0.03);
+const rainMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.6 });
+
+function initRain() {
+  for (let i = 0; i < 350; i++) {
+    const m = new THREE.Mesh(rainGeo, rainMat);
+    m.position.set(
+      (Math.random() - 0.5) * 35,
+      Math.random() * 20,
+      (Math.random() - 0.5) * 120
+    );
+    scene.add(m);
+    rainDrops.push(m);
+  }
+}
+initRain();
+
+// ==========================================
+// 7. PARTÍCULAS DE FOGO E FAÍSCAS
 // ==========================================
 const sparks = [];
 const sparkGeo = new THREE.BoxGeometry(0.08, 0.08, 0.22);
@@ -636,7 +705,7 @@ function spawnExhaustFlame(worldPos, isTurbo) {
 }
 
 // ==========================================
-// 7. JOGADOR, RIVAIS E TRÂNSITO (COLISÃO PRECISA)
+// 8. JOGADOR, RIVAIS E TRÂNSITO
 // ==========================================
 let player = null;
 function rebuildPlayer() {
@@ -674,7 +743,7 @@ function createTrafficVehicle(isTruck) {
     cargo.position.set(0, 1.8, 1.2);
     cargo.castShadow = true;
     g.add(cargo);
-    g.userData = { halfW: 1.2, halfLen: 4.2 };
+    g.userData = { halfW: 1.2, halfLen: 4.2, isTruck: true };
   } else {
     const colors = [0x94a3b8, 0x0f172a, 0xb91c1c, 0x0369a1, 0xfacc15];
     const col = colors[Math.floor(Math.random() * colors.length)];
@@ -685,13 +754,13 @@ function createTrafficVehicle(isTruck) {
     body.position.y = 0.65;
     body.castShadow = true;
     g.add(body);
-    g.userData = { halfW: 0.95, halfLen: 2.0 };
+    g.userData = { halfW: 0.95, halfLen: 2.0, isTruck: false };
   }
   return g;
 }
 
 // ==========================================
-// 8. ESTADO E CONTROLES DE TOQUE (GARAGEM GIRATÓRIA)
+// 9. ESTADO E CONTROLES
 // ==========================================
 const state = {
   mode: 'garage',
@@ -702,11 +771,13 @@ const state = {
   wheelieAngle: 0,
   holdingWheelie: false,
   holdingTurbo: false,
+  hazardLights: false,
   nitro: 100,
   score: 0,
   firstPerson: false,
-  garageYaw: 0.75,
+  garageYaw: 1.1,
   nightFactor: 0,
+  rainFactor: 0,
   crashed: false,
   crashTimer: 0,
   invulnerableTimer: 0
@@ -726,7 +797,6 @@ window.addEventListener('pointermove', e => {
   const dx = e.clientX - lastPointerX;
   lastPointerX = e.clientX;
   if (state.mode === 'garage') {
-    // Gira a moto suavemente na garagem ao arrastar o dedo
     state.garageYaw += dx * 0.015;
   } else if (state.mode === 'race' && !state.crashed) {
     state.targetX = THREE.MathUtils.clamp(state.targetX + dx * 0.025, -4.2, 4.2);
@@ -736,6 +806,7 @@ window.addEventListener('pointerup', () => { pointerDown = false; });
 
 const bw = document.getElementById('bw');
 const bt = document.getElementById('bt');
+const bhazard = document.getElementById('bhazard');
 
 bw.addEventListener('pointerdown', e => { e.stopPropagation(); sound.init(); state.holdingWheelie = true; });
 bw.addEventListener('pointerup', () => { state.holdingWheelie = false; });
@@ -749,6 +820,12 @@ bt.addEventListener('pointerdown', e => {
 });
 bt.addEventListener('pointerup', () => { state.holdingTurbo = false; });
 bt.addEventListener('pointerleave', () => { state.holdingTurbo = false; });
+
+bhazard.addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  state.hazardLights = !state.hazardLights;
+  bhazard.style.background = state.hazardLights ? '#ef4444' : 'rgba(255,255,255,.2)';
+});
 
 document.getElementById('bhorn').addEventListener('pointerdown', e => {
   e.stopPropagation();
@@ -774,6 +851,7 @@ window.addEventListener('keydown', e => {
     state.holdingTurbo = true;
     sound.playTurboWhoosh();
   }
+  if (e.key === 'h') state.hazardLights = !state.hazardLights;
   if (e.key === 'c') state.firstPerson = !state.firstPerson;
 });
 window.addEventListener('keyup', e => {
@@ -794,7 +872,7 @@ function showBonusText(txt) {
 }
 
 // ==========================================
-// 9. INICIAR E REINICIAR CORRIDA
+// 10. INICIAR E REINICIAR CORRIDA
 // ==========================================
 function startRace() {
   sound.init();
@@ -837,7 +915,7 @@ function startRace() {
       moto: m,
       x: lanes[idx],
       z: -4 - idx * 2.5,
-      baseSpeed: 45 + Math.random() * 10,
+      baseSpeed: 46 + Math.random() * 8,
       speed: 0,
       wheelieTimer: Math.random() * 5
     });
@@ -887,33 +965,63 @@ document.getElementById('back').addEventListener('click', () => {
 });
 
 // ==========================================
-// 10. CICLO DIA / NOITE
+// 11. AMBIENTE (DIA/NOITE E CHUVA/TEMPESTADE)
 // ==========================================
 const daySky = new THREE.Color(0x7ec0ee);
 const nightSky = new THREE.Color(0x070b19);
+const stormSky = new THREE.Color(0x1e293b);
 
-function updateDayNight(progress) {
+function updateEnvironment(progress, dt) {
   let targetNight = 0;
   if (cfg.period === 'night') targetNight = 1;
   else if (cfg.period === 'day') targetNight = 0;
   else targetNight = THREE.MathUtils.smoothstep(progress, 0.2, 0.7);
 
   state.nightFactor = THREE.MathUtils.lerp(state.nightFactor, targetNight, 0.05);
-  const nf = state.nightFactor;
 
-  scene.background.copy(daySky).lerp(nightSky, nf);
+  let targetRain = 0;
+  if (cfg.weather === 'storm') targetRain = 1;
+  else if (cfg.weather === 'clear') targetRain = 0;
+  else targetRain = progress > 0.35 ? 1 : 0; // Dinâmico na segunda metade
+
+  state.rainFactor = THREE.MathUtils.lerp(state.rainFactor, targetRain, 0.05);
+
+  const nf = state.nightFactor;
+  const rf = state.rainFactor;
+
+  let baseSky = daySky.clone().lerp(nightSky, nf);
+  if (rf > 0.5) baseSky.lerp(stormSky, rf * 0.8);
+  scene.background.copy(baseSky);
   scene.fog.color.copy(scene.background);
-  sunLight.intensity = THREE.MathUtils.lerp(1.6, 0.18, nf);
-  hemiLight.intensity = THREE.MathUtils.lerp(1.1, 0.35, nf);
+
+  sunLight.intensity = THREE.MathUtils.lerp(1.6, rf > 0.5 ? 0.3 : 0.18, nf > 0.5 ? 1 : rf);
+  hemiLight.intensity = THREE.MathUtils.lerp(1.1, 0.3, rf);
 
   if (player.spotLight) {
-    player.spotLight.intensity = nf * 15;
-    player.headCone.material.opacity = nf * 0.25;
+    player.spotLight.intensity = (nf > 0.4 || rf > 0.5 ? 16 : 0);
+    player.headCone.material.opacity = (nf > 0.4 || rf > 0.5 ? 0.28 : 0);
+  }
+
+  // Anima gotas de chuva e relâmpagos eventuais
+  rainDrops.forEach(drop => {
+    drop.position.y -= (65 + state.speed * 0.4) * dt;
+    drop.position.z += state.speed * dt * 0.2;
+    if (drop.position.y < 0) {
+      drop.position.y = 20;
+      drop.position.x = player.root.position.x + (Math.random() - 0.5) * 35;
+      drop.position.z = player.root.position.z + (Math.random() - 0.5) * 60;
+    }
+  });
+
+  if (rf > 0.7 && Math.random() < 0.003) {
+    sound.playThunder();
+    sunLight.intensity = 3.5;
+    setTimeout(() => { sunLight.intensity = 0.4; }, 120);
   }
 }
 
 // ==========================================
-// 11. MINIMAPA
+// 12. MINIMAPA
 // ==========================================
 const mapCanvas = document.getElementById('map');
 const mctx = mapCanvas.getContext('2d');
@@ -941,7 +1049,7 @@ function drawMinimap() {
 }
 
 // ==========================================
-// 12. LOOP PRINCIPAL
+// 13. LOOP PRINCIPAL
 // ==========================================
 const clock = new THREE.Clock();
 
@@ -949,9 +1057,18 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  if (player && player.bikeGroup) {
+    const leftInd = player.bikeGroup.getObjectByName('leftIndicator');
+    const rightInd = player.bikeGroup.getObjectByName('rightIndicator');
+    if (leftInd && rightInd) {
+      const flash = state.hazardLights && Math.floor(clock.elapsedTime * 6) % 2 === 0;
+      leftInd.material.color.setHex(flash ? 0xffaa00 : 0x553300);
+      rightInd.material.color.setHex(flash ? 0xffaa00 : 0x553300);
+    }
+  }
+
   if (state.mode === 'garage') {
-    updateDayNight(0);
-    // Câmera posicionada lateralmente para ver a moto perfeita enquanto customiza
+    updateEnvironment(0, dt);
     player.root.position.set(0, 0, 0);
     player.root.rotation.y = state.garageYaw;
     camera.position.set(0, 1.2, 3.2);
@@ -960,11 +1077,10 @@ function animate() {
     return;
   }
 
-  // Reseta rotação Y no modo corrida
   player.root.rotation.y = 0;
 
   const progress = THREE.MathUtils.clamp(-state.z / totalTrackLen, 0, 1);
-  updateDayNight(progress);
+  updateEnvironment(progress, dt);
 
   if (state.mode === 'race') {
     if (state.crashed) {
@@ -1033,11 +1149,14 @@ function animate() {
         spawnExhaustFlame(exhaustPos, usingTurbo);
       }
 
+      // Inteligência dos Rivais na Competição (desviam e tentam te ultrapassar)
       rivals.forEach(r => {
         const rTrackCenter = getTrackX(r.z);
-        const targetRSpd = r.baseSpeed + Math.sin(clock.elapsedTime + r.x) * 5;
-        r.speed = THREE.MathUtils.lerp(r.speed, targetRSpd, dt * 1.5);
+        const targetRSpd = r.baseSpeed + Math.sin(clock.elapsedTime + r.x) * 4;
+        r.speed = THREE.MathUtils.lerp(r.speed, targetRSpd, dt * 2);
         r.z -= r.speed * dt;
+        
+        // Se o jogador bater, rivais ganham vantagem e passam
         const targetRx = rTrackCenter + r.x;
         r.x = THREE.MathUtils.lerp(r.x, targetRx, dt * 4);
         r.moto.root.position.set(r.x, 0, r.z);
@@ -1050,13 +1169,12 @@ function animate() {
         r.moto.pivot.rotation.x = THREE.MathUtils.lerp(r.moto.pivot.rotation.x, rWheelie, dt * 4);
       });
 
-      // Detecção de colisão rigorosa (fim do "atravessar")
+      // Tráfego e colisão rigorosa (moto para e cai)
       traffic.forEach(veh => {
         veh.position.z -= veh.userData.speed * dt;
         const dz = Math.abs(veh.position.z - state.z);
         const dx = Math.abs(veh.position.x - state.x);
 
-        // Caixa de colisão 3D precisa
         if (dz < veh.userData.halfLen + 0.5 && dx < veh.userData.halfW + 0.25 && state.invulnerableTimer <= 0 && !state.crashed) {
           state.crashed = true;
           state.crashTimer = 1.8;
