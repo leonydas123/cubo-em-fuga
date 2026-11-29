@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-// ==========================================
-// 1. SISTEMA DE ÁUDIO REALISTA
-// ==========================================
 class SoundEngine {
   constructor() {
     this.ctx = null;
@@ -171,9 +168,6 @@ class SoundEngine {
 
 const sound = new SoundEngine();
 
-// ==========================================
-// 2. CONFIGURAÇÕES DA GARAGEM
-// ==========================================
 const cfg = {
   mapTheme: 'city',
   weather: 'auto',
@@ -282,9 +276,6 @@ fieldDefs.forEach(f => {
   fieldsEl.appendChild(lbl);
 });
 
-// ==========================================
-// 3. CENA THREE.JS E ILUMINAÇÃO
-// ==========================================
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x7ec0ee);
 scene.fog = new THREE.FogExp2(0x7ec0ee, 0.0045);
@@ -313,9 +304,6 @@ sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
 scene.add(sunLight);
 
-// ==========================================
-// 4. CONSTRUTOR DE MOTO E PILOTO
-// ==========================================
 function createMotoAndRider(options, isPlayer = false) {
   const root = new THREE.Group();
   const pivot = new THREE.Group();
@@ -550,9 +538,6 @@ function createMotoAndRider(options, isPlayer = false) {
   return { root, pivot, bike, rider: riderGroup, rearWheel, frontWheel, spotLight, headCone, bikeGroup: bike };
 }
 
-// ==========================================
-// 5. PISTA, CURVAS E CENÁRIOS
-// ==========================================
 const roadWidth = 11;
 const roadGroup = new THREE.Group();
 scene.add(roadGroup);
@@ -651,9 +636,6 @@ let finishLine = new THREE.Mesh(
 );
 scene.add(finishLine);
 
-// ==========================================
-// 6. CHUVA E TEMPESTADE (PARTÍCULAS)
-// ==========================================
 const rainDrops = [];
 const rainGeo = new THREE.BoxGeometry(0.03, 0.8, 0.03);
 const rainMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.6 });
@@ -672,9 +654,6 @@ function initRain() {
 }
 initRain();
 
-// ==========================================
-// 7. PARTÍCULAS DE FOGO E FAÍSCAS
-// ==========================================
 const sparks = [];
 const sparkGeo = new THREE.BoxGeometry(0.08, 0.08, 0.22);
 
@@ -701,9 +680,6 @@ function spawnExhaustFlame(worldPos, isTurbo) {
   }
 }
 
-// ==========================================
-// 8. JOGADOR, RIVAIS E TRÂNSITO
-// ==========================================
 let player = null;
 function rebuildPlayer() {
   if (player) scene.remove(player.root);
@@ -756,9 +732,6 @@ function createTrafficVehicle(isTruck) {
   return g;
 }
 
-// ==========================================
-// 9. ESTADO E CONTROLES
-// ==========================================
 const state = {
   mode: 'garage',
   speed: 0,
@@ -868,9 +841,6 @@ function showBonusText(txt) {
   }, 850);
 }
 
-// ==========================================
-// 10. INICIAR E REINICIAR CORRIDA
-// ==========================================
 function startRace() {
   sound.init();
   document.getElementById('garage').classList.add('hide');
@@ -961,9 +931,6 @@ document.getElementById('back').addEventListener('click', () => {
   player.pivot.rotation.x = 0;
 });
 
-// ==========================================
-// 11. AMBIENTE (DIA/NOITE E CHUVA/TEMPESTADE)
-// ==========================================
 const daySky = new THREE.Color(0x7ec0ee);
 const nightSky = new THREE.Color(0x070b19);
 const stormSky = new THREE.Color(0x1e293b);
@@ -1016,9 +983,6 @@ function updateEnvironment(progress, dt) {
   }
 }
 
-// ==========================================
-// 12. MINIMAPA
-// ==========================================
 const mapCanvas = document.getElementById('map');
 const mctx = mapCanvas.getContext('2d');
 
@@ -1044,9 +1008,6 @@ function drawMinimap() {
   mctx.fill();
 }
 
-// ==========================================
-// 13. LOOP PRINCIPAL
-// ==========================================
 const clock = new THREE.Clock();
 
 function animate() {
